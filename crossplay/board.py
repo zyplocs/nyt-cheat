@@ -3,12 +3,14 @@ from dataclasses import dataclass
 
 from crossplay.rules import (
     ALPHABET,
+    BLANK,
     CENTER,
     EMPTY,
     LETTER_MULTIPLIERS,
     PREMIUMS,
     RACK_SIZE,
     SIZE,
+    TILE_COUNTS,
     TILE_VALUES,
     WORD_MULTIPLIERS,
 )
@@ -42,13 +44,20 @@ def parse_board(text: str) -> list[str]:
 
     Each row uses `.` for an empty square, an uppercase letter for a tile, and
     a lowercase letter for a blank. Raises `ValueError` unless there are 15
-    rows of 15 such characters.
+    rows of 15 such characters and no more lowercase letters than the game has
+    blanks.
     """
     rows = text.split()
     if len(rows) != SIZE or any(len(row) != SIZE for row in rows):
         raise ValueError(f"expected {SIZE} rows of {SIZE} characters")
     if not all(ch == EMPTY or (ch.isascii() and ch.isalpha()) for row in rows for ch in row):
         raise ValueError("squares must be letters or '.'")
+    blanks = sum(ch.islower() for row in rows for ch in row)
+    if blanks > TILE_COUNTS[BLANK]:
+        raise ValueError(
+            f"{blanks} lowercase letters, but the game has only {TILE_COUNTS[BLANK]} "
+            "blanks; type ordinary tiles in uppercase"
+        )
     return rows
 
 
