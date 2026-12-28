@@ -253,13 +253,15 @@ class WordleTuiTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / 'words.txt'
         self.path.write_text(self.WORDS)
+        self.no_nyt = Path(self.temp.name) / 'no-nyt.txt'
 
     def run_case(self, keys, lines=None, size=(24, 80), path=None):
         """Run Wordle with scripted input and return its recorded screen."""
         screen = FakeScreen(
             keys=keys, lines=self.EMPTY if lines is None else lines, size=size,
         )
-        with patch.object(tui_wordle, 'DATASET_PATH', path or self.path):
+        with patch.object(tui_wordle, 'DATASET_PATH', path or self.path), \
+                patch.object(tui_wordle, 'NYT_WORDS_PATH', self.no_nyt):
             run_tui(tui_wordle, screen)
         return screen
 
@@ -402,8 +404,18 @@ class WordleTuiTests(unittest.TestCase):
 
     def test_safe_load_words_missing_file(self):
         """Return an empty set when safe word loading fails."""
-        with patch.object(tui_wordle, 'DATASET_PATH', Path(self.temp.name) / 'missing'):
+        with patch.object(tui_wordle, 'DATASET_PATH', Path(self.temp.name) / 'missing'), \
+                patch.object(tui_wordle, 'NYT_WORDS_PATH', self.no_nyt):
             self.assertEqual(tui_wordle.safe_load_words(), set())
+
+    def test_safe_load_words_uses_nyt_list(self):
+        """Replace five-letter words with NYT's list when it is present."""
+        nyt = Path(self.temp.name) / 'nyt.txt'
+        nyt.write_text('aaaaa\n')
+        self.path.write_text('abcde\nabcd\n')
+        with patch.object(tui_wordle, 'DATASET_PATH', self.path), \
+                patch.object(tui_wordle, 'NYT_WORDS_PATH', nyt):
+            self.assertEqual(tui_wordle.safe_load_words(), {'abcd', 'aaaaa'})
 
 
 class SpellingBeeTuiTests(unittest.TestCase):
