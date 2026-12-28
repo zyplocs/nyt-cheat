@@ -11,7 +11,7 @@ from unittest.mock import patch
 from crossplay import cli
 from crossplay.board import parse_board
 from crossplay.moves import Move, apply_move, find_moves
-from crossplay.rules import CENTER, TILE_COUNTS
+from crossplay.rules import BLANK, CENTER, TILE_COUNTS
 from crossplay.swaps import best_scores_by_tiles, compare_swaps, unseen_tiles
 from crossplay.words import DEFAULT_WORD_LIST, REMOVED_WORDS, load_words
 
@@ -126,6 +126,15 @@ class MoveFinderTests(unittest.TestCase):
                      OPENING.replace('K..', 'K.', 1)):
             with self.subTest(text=text[:20]), self.assertRaises(ValueError):
                 parse_board(text)
+
+    def test_parse_board_rejects_too_many_blanks(self):
+        """Refuse more lowercase letters than the game has blanks."""
+        self.assertEqual(sum(ch.islower() for ch in FINAL), TILE_COUNTS[BLANK])
+        parse_board(FINAL)
+        with self.assertRaisesRegex(ValueError, '4 lowercase letters'):
+            parse_board(FINAL.replace('K', 'k', 1))
+        with self.assertRaisesRegex(ValueError, 'uppercase'):
+            parse_board(FINAL.lower())
 
 
 class WordListTests(unittest.TestCase):
@@ -272,14 +281,17 @@ class CrossplayMainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             board = Path(directory) / 'board.txt'
             bad_board = Path(directory) / 'bad.txt'
+            lower_board = Path(directory) / 'lower.txt'
             words = Path(directory) / 'words.txt'
             board.write_text(FINAL)
             bad_board.write_text('...\n')
+            lower_board.write_text(FINAL.lower())
             words.write_text('bare\n')
             cases = [
                 [str(board), 'EARRBIA1', '-d', str(words)],
                 [str(board), 'EARRBIAAA', '-d', str(words)],
                 [str(bad_board), 'EARRBIA', '-d', str(words)],
+                [str(lower_board), 'EARRBIA', '-d', str(words)],
                 [str(Path(directory) / 'missing'), 'EARRBIA', '-d', str(words)],
                 [str(board), 'EARRBIA', '-d', str(Path(directory) / 'missing')],
                 [str(board), 'EARRBI?', '-d', str(words), '--swap'],

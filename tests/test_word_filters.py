@@ -170,5 +170,30 @@ class WordleTests(unittest.TestCase):
                 wordle.main()
 
 
+class LoadDefaultWordsTests(unittest.TestCase):
+    """Check how the NYT Wordle list overlays the general dictionary."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = Path(temp.name)
+        self.general = self.dir / 'general.txt'
+        self.general.write_text('abcd\nabcdef\ncrane\nzzzzz\n')
+        self.nyt = self.dir / 'nyt.txt'
+
+    def test_general_only(self):
+        self.assertEqual(
+            wordle.load_default_words(self.general, self.nyt),
+            {'abcd', 'abcdef', 'crane', 'zzzzz'},
+        )
+
+    def test_nyt_replaces_five_letter_words(self):
+        self.nyt.write_text('crane\nraita\n')
+        self.assertEqual(
+            wordle.load_default_words(self.general, self.nyt),
+            {'abcd', 'abcdef', 'crane', 'raita'},
+        )
+
+
 if __name__ == '__main__':
     unittest.main()

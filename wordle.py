@@ -4,14 +4,14 @@ from typing import Iterable
 import argparse
 import sys
 
+_ROOT = Path(__file__).resolve().parent
+GENERAL_WORDS = _ROOT / "english-words" / "words_alpha.txt"
+NYT_WORDS = _ROOT / "wordle-words.txt"
+
+
 # argparse script
 def _parse_args() -> argparse.Namespace:
     """Return command-line arguments parsed with `argparse`."""
-
-    default_dict = (
-        Path(__file__).resolve().parent
-        / "english-words" / "words_alpha.txt"
-    )
 
     parser = argparse.ArgumentParser(
         description="Filter Wordle candidate words based on constraints"
@@ -50,8 +50,12 @@ def _parse_args() -> argparse.Namespace:
         "-d",
         "--dictionary",
         type=Path,
-        default=default_dict,
-        help=f"Path to word list file (default: {default_dict})",
+        default=None,
+        help=(
+            "Path to word list file (default: NYT's Wordle list for five-letter "
+            f"words when {NYT_WORDS.name} exists (see wordle_words.py), "
+            f"otherwise {GENERAL_WORDS})"
+        ),
     )
     return parser.parse_args()
 
@@ -73,6 +77,19 @@ def load_words(dict_path: Path) -> set[str]:
             return {line.strip().lower() for line in f if line.strip()}
     except FileNotFoundError as exc:
         sys.exit(f"Dictionary file not found: {dict_path}\n{exc}")
+
+def load_default_words(
+    general: Path = GENERAL_WORDS, nyt: Path = NYT_WORDS
+) -> set[str]:
+    """
+    Return the general list, with its five-letter words replaced by NYT's
+    Wordle list when that has been downloaded.
+    """
+    words = load_words(general)
+    if nyt.exists():
+        words = {w for w in words if len(w) != 5} | load_words(nyt)
+    return words
+
 
 def filter_words(
     words: Iterable[str],
@@ -131,7 +148,9 @@ def main() -> None:
     include_letters = set(args.include.lower())
     exclude_letters = set(args.exclude.lower())
 
-    words = load_words(args.dictionary)
+    words = (
+        load_words(args.dictionary) if args.dictionary else load_default_words()
+    )
     candidates = filter_words(
         words,
         word_length=args.length,
