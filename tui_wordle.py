@@ -29,6 +29,7 @@ from typing import Dict, Set
 import wordle
 
 DATASET_PATH = Path(__file__).resolve().parent / "english-words" / "words_alpha.txt"
+NYT_WORDS_PATH = wordle.NYT_WORDS
 
 DEFAULT_LENGTH = 5
 DEFAULT_PATTERN = ""
@@ -261,7 +262,7 @@ class Field:
 def safe_load_words() -> set[str]:
     """Safely load words with error handling."""
     try:
-        return wordle.load_words(DATASET_PATH)
+        return wordle.load_default_words(DATASET_PATH, NYT_WORDS_PATH)
     except (OSError, UnicodeError, SystemExit):
         return set()
 
