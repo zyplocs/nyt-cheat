@@ -123,3 +123,15 @@ AGENTS.md
 
 # Prune data module
 prune/data/
+
+# Crossplay word list (copyrighted; downloaded separately)
+crossplay/NWL2023.txt
+
+# Crossplay board snapshots (local game state)
+*board*.txt
+
+# Spelling Bee answer archive (NYT data; fetched locally)
+spelling-bee-archive/
+
+# Wordle word list (NYT data; fetched locally)
+wordle-words.txt
